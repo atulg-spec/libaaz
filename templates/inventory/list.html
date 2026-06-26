@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-3">
+      <h1 class="text-xl font-black text-primary">Inventory</h1>
+      <a href="{% url 'inventory:purchase_list' %}" class="btn-secondary text-xs px-2.5 py-1 min-h-0 h-8 font-semibold flex items-center justify-center border-[var(--color-primary)]/40 hover:border-[var(--color-primary)]">
+        Purchase History
+      </a>
+    </div>
+    <span class="text-xs text-muted font-medium">{{ products|length }} product{{ products|length|pluralize }}</span>
+  </div>
+
+  <!-- Search + Sort -->
+  <div class="mb-4 space-y-3">
+    <div class="relative">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+      </svg>
+      <input
+        type="text"
+        id="search-input"
+        class="input-field pl-10"
+        placeholder="Search products…"
+        value="{{ q }}"
+        autocomplete="off"
+      />
+    </div>
+
+    <!-- Sort buttons -->
+    <div class="flex gap-2 overflow-x-auto pb-1" id="sort-bar">
+      <a href="?sort=name{% if q %}&q={{ q }}{% endif %}" class="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors
+        {% if sort == 'name' or not sort %}border-[var(--color-primary)] text-[var(--color-text)] bg-[var(--color-primary)]/10{% else %}border-[var(--color-border)] text-muted bg-transparent hover:border-[var(--color-primary)]{% endif %}">
+        A–Z
+      </a>
+      <a href="?sort=qty_asc{% if q %}&q={{ q }}{% endif %}" class="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors
+        {% if sort == 'qty_asc' %}border-[var(--color-primary)] text-[var(--color-text)] bg-[var(--color-primary)]/10{% else %}border-[var(--color-border)] text-muted bg-transparent hover:border-[var(--color-primary)]{% endif %}">
+        Low Stock First
+      </a>
+      <a href="?sort=recent{% if q %}&q={{ q }}{% endif %}" class="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors
+        {% if sort == 'recent' %}border-[var(--color-primary)] text-[var(--color-text)] bg-[var(--color-primary)]/10{% else %}border-[var(--color-border)] text-muted bg-transparent hover:border-[var(--color-primary)]{% endif %}">
+        Recently Added
+      </a>
+    </div>
+  </div>
+
+  <!-- Product Cards -->
+  <div id="product-list" class="space-y-3">
+    {% for product in products %}
+    <div
+      class="card p-4 product-card animate-fade-in"
+      data-name="{{ product.name|lower }}"
+      id="product-card-{{ product.pk }}"
+    >
+      <div class="flex items-start gap-3">
+        <!-- Info -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <a href="{% url 'inventory:product_edit' product.pk %}" class="font-bold text-[var(--color-text)] text-base leading-tight hover:text-[var(--color-text)] transition-colors truncate">
+              {{ product.name }}
+            </a>
+            {% if product.quantity == 0 %}
+              <span class="badge-low text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0">Out of stock</span>
+            {% elif product.is_low_stock %}
+              <span class="badge-low text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0">{{ product.quantity }} left</span>
+            {% else %}
+              <span class="badge-ok text-xs font-semibold px-2 py-0.5 rounded-full flex-shrink-0">{{ product.quantity }} in stock</span>
+            {% endif %}
+          </div>
+          <div class="flex flex-wrap gap-4 mt-2 text-sm">
+            <div>
+              <span class="text-muted text-xs">Cost</span>
+              <p class="font-semibold text-[var(--color-text)]">₹{{ product.cost_price }}</p>
+            </div>
+            <div>
+              <span class="text-muted text-xs">Min Sell</span>
+              <p class="font-semibold text-[var(--color-text)]">₹{{ product.min_selling_price }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col gap-2 flex-shrink-0">
+          <a href="{% url 'inventory:product_edit' product.pk %}" class="btn-secondary text-xs px-3 py-2 min-h-0 h-9 flex items-center justify-center" id="edit-{{ product.pk }}">
+            Edit
+          </a>
+          <a href="{% url 'inventory:purchase_new' %}?product_id={{ product.pk }}" class="btn-secondary text-xs px-3 py-2 min-h-0 h-9 text-[var(--color-success)] border-green-800/30 hover:border-green-600 flex items-center justify-center" id="purchase-btn-{{ product.pk }}">
+            + Purchase
+          </a>
+          <button
+            type="button"
+            class="btn-secondary text-xs px-3 py-2 min-h-0 h-9 text-muted border-[var(--color-primary)]/30 hover:border-[var(--color-primary)]"
+            onclick="openAdjustStock({{ product.pk }}, '{{ product.name|escapejs }}', {{ product.quantity }})"
+            id="adjust-btn-{{ product.pk }}"
+          >
+            Adjust Stock
+          </button>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-16">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="#4a044e" class="w-16 h-16 mx-auto mb-4">
+        <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+      </svg>
+      <p class="text-primary font-semibold">No products found</p>
+      <p class="text-primary text-sm mt-1">Add your first product to get started.</p>
+      <a href="{% url 'inventory:product_add' %}" class="btn-primary mt-4 inline-flex">+ Add Product</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- No search results message -->
+  <div id="no-results" class="hidden text-center py-12">
+    <p class="text-muted font-semibold">No products match "<span id="no-results-term"></span>"</p>
+    <button onclick="clearSearch()" class="btn-secondary mt-3 text-sm px-4 py-2 min-h-0 h-10">Clear search</button>
+  </div>
+
+</div>
+
+<!-- FAB: Add Product -->
+<a href="{% url 'inventory:product_add' %}" class="fab" id="fab-add-product" title="Add Product">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="white" class="w-6 h-6">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+  </svg>
+</a>
+
+<!-- Adjust Stock Modal -->
+<div id="adjust-modal" class="hidden fixed inset-0 z-[200] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="adjust-modal-title">
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAdjustStock()"></div>
+  <div class="relative bg-[var(--color-surface)] border border-[var(--color-border)] rounded-t-2xl sm:rounded-2xl p-5 w-full max-w-sm mx-4 mb-0 sm:mb-4 animate-fade-in shadow-2xl">
+    <h3 class="font-bold text-[var(--color-text)] text-lg mb-1" id="adjust-modal-title">Adjust Stock</h3>
+    <p class="text-muted text-sm mb-4" id="adjust-product-name">Product name</p>
+
+    <form method="post" id="adjust-form" action="">
+      {% csrf_token %}
+      
+      <!-- Reason Dropdown -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-[var(--color-text)] mb-1.5" for="adjust-type">Reason</label>
+        <select name="movement_type" id="adjust-type" class="input-field bg-[var(--color-surface)]">
+          <option value="SALES_RETURN">Sales Return (+)</option>
+          <option value="PURCHASE_RETURN">Purchase Return (−)</option>
+        </select>
+      </div>
+
+      <!-- Quantity Stepper -->
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-[var(--color-text)] mb-1.5" for="adjust-qty">Quantity</label>
+        <div class="flex items-center gap-3">
+          <button type="button" class="stepper-btn" onclick="adjustQtyVal(-1)">−</button>
+          <input
+            type="number"
+            name="quantity"
+            id="adjust-qty"
+            class="input-field text-center font-bold text-lg flex-1"
+            value="1"
+            min="1"
+            required
+          />
+          <button type="button" class="stepper-btn" onclick="adjustQtyVal(1)">+</button>
+        </div>
+      </div>
+
+      <!-- Optional Note -->
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-[var(--color-text)] mb-1.5" for="adjust-note">Note / Reference (Optional)</label>
+        <input
+          type="text"
+          name="note"
+          id="adjust-note"
+          class="input-field"
+          placeholder="e.g. Return invoice #1024"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="flex gap-3">
+        <button type="button" class="btn-secondary flex-1" onclick="closeAdjustStock()">Cancel</button>
+        <button type="submit" class="btn-primary flex-1" id="adjust-submit">Save Adjustment</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Client-side search filter
+  const searchInput = document.getElementById('search-input');
+  const productCards = document.querySelectorAll('.product-card');
+  const noResults = document.getElementById('no-results');
+  const noResultsTerm = document.getElementById('no-results-term');
+
+  searchInput.addEventListener('input', function() {
+    const term = this.value.toLowerCase().trim();
+    let visibleCount = 0;
+    productCards.forEach(card => {
+      const name = card.dataset.name;
+      if (!term || name.includes(term)) {
+        card.classList.remove('hidden');
+        visibleCount++;
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+    if (visibleCount === 0 && term) {
+      noResults.classList.remove('hidden');
+      noResultsTerm.textContent = this.value;
+    } else {
+      noResults.classList.add('hidden');
+    }
+  });
+
+  function clearSearch() {
+    searchInput.value = '';
+    searchInput.dispatchEvent(new Event('input'));
+    searchInput.focus();
+  }
+
+  // Adjust Stock Modal
+  function openAdjustStock(productId, productName, currentStock) {
+    const modal = document.getElementById('adjust-modal');
+    const form = document.getElementById('adjust-form');
+    const nameEl = document.getElementById('adjust-product-name');
+    const qtyInput = document.getElementById('adjust-qty');
+    const noteInput = document.getElementById('adjust-note');
+    const typeSelect = document.getElementById('adjust-type');
+
+    form.action = `/inventory/adjust-stock/${productId}/`;
+    nameEl.textContent = productName;
+    qtyInput.value = 1;
+    noteInput.value = '';
+    typeSelect.selectedIndex = 0; // Default to SALES_RETURN
+    modal.dataset.currentStock = currentStock;
+    modal.classList.remove('hidden');
+    setTimeout(() => qtyInput.focus(), 100);
+  }
+
+  function closeAdjustStock() {
+    document.getElementById('adjust-modal').classList.add('hidden');
+  }
+
+  function adjustQtyVal(change) {
+    const input = document.getElementById('adjust-qty');
+    const current = parseInt(input.value) || 1;
+    const newVal = Math.max(1, current + change);
+    input.value = newVal;
+  }
+
+  // Validate subtraction doesn't exceed stock before submit
+  document.getElementById('adjust-form').addEventListener('submit', function(e) {
+    const modal = document.getElementById('adjust-modal');
+    const currentStock = parseInt(modal.dataset.currentStock) || 0;
+    const type = document.getElementById('adjust-type').value;
+    const qty = parseInt(document.getElementById('adjust-qty').value) || 0;
+
+    if (type === 'PURCHASE_RETURN' && qty > currentStock) {
+      alert(`Cannot return ${qty} units. Only ${currentStock} units are currently in stock.`);
+      e.preventDefault();
+    }
+  });
+
+  // Close modal on Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeAdjustStock();
+  });
+</script>
+{% endblock %}

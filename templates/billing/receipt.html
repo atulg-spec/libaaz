@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ bill.bill_number }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  @media print {
+
+    /* Hide all browser-injected or custom link URLs */
+    a[href]::after {
+      content: "" !important;
+    }
+
+    /* Hide all navigation, buttons, and on-screen UI */
+    .no-print,
+    nav,
+    .bottom-nav,
+    .top-nav,
+    button,
+    a {
+      display: none !important;
+    }
+
+    body {
+      background: white !important;
+      color: black !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    .main-content {
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    .receipt-card {
+      background: white !important;
+      border: none !important;
+      box-shadow: none !important;
+      max-width: 80mm !important;
+      border-radius: 0 !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+    }
+
+    .receipt-line {
+      border-color: #333 !important;
+      border-style: dashed !important;
+    }
+
+    .receipt-text {
+      color: black !important;
+    }
+
+    .receipt-muted {
+      color: #333 !important;
+    }
+
+    .receipt-header {
+      color: black !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in max-w-sm mx-auto">
+
+  <!-- Actions Bar (no-print) -->
+  <div class="flex flex-col gap-2 mb-4 no-print">
+    <div class="flex items-center justify-between">
+      <a href="{% url 'billing:counter' %}" class="btn-secondary text-sm px-3 h-9 min-h-0">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+          class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        New Bill
+      </a>
+      <div class="flex gap-2">
+        <button type="button" onclick="copyReceipt()" class="btn-secondary text-sm px-3 h-9 min-h-0" id="copy-btn"
+          title="Copy as text">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+            class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5A3.375 3.375 0 0 0 6.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0 0 15 2.25h-1.5a2.251 2.251 0 0 0-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5a9 9 0 0 0-9-9Z" />
+          </svg>
+          Copy
+        </button>
+        <button type="button" onclick="window.print()" class="btn-primary text-sm px-3 h-9 min-h-0">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+            class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+          </svg>
+          Print
+        </button>
+      </div>
+    </div>
+    <div class="text-right text-[11px] text-muted">
+      💡 Tip: To remove browser header/footer URLs & dates, uncheck <strong>"Headers and footers"</strong> in the print
+      settings (usually under <em>"More settings"</em>).
+    </div>
+  </div>
+
+  <!-- RECEIPT CARD -->
+  <div class="receipt-card card p-5" id="receipt-content">
+
+    <!-- Store Header -->
+    <div class="text-center mb-4 pb-4 border-b border-dashed receipt-line" style="border-color: var(--color-border);">
+      <h1 class="text-2xl font-black text-primary receipt-header">Pahnawa By Urban Basics</h1>
+      <p class="text-muted text-xs mt-1 receipt-muted">Fashion Store</p>
+    </div>
+
+    <!-- Bill Meta -->
+    <div class="mb-4">
+      <div class="flex justify-between mb-1">
+        <span class="text-muted text-xs receipt-muted">Bill No.</span>
+        <span class="font-bold text-[var(--color-text)] text-sm receipt-text">{{ bill.bill_number }}</span>
+      </div>
+      <div class="flex justify-between mb-1">
+        <span class="text-muted text-xs receipt-muted">Date</span>
+        <span class="text-[var(--color-text)] text-sm receipt-text">{{ bill.created_at|date:"d M Y, h:i A" }}</span>
+      </div>
+      {% if bill.customer_name %}
+      <div class="flex justify-between mb-1">
+        <span class="text-muted text-xs receipt-muted">Customer</span>
+        <span class="text-[var(--color-text)] text-sm receipt-text">{{ bill.customer_name }}</span>
+      </div>
+      {% endif %}
+      {% if bill.customer_phone %}
+      <div class="flex justify-between">
+        <span class="text-muted text-xs receipt-muted">Phone</span>
+        <span class="text-[var(--color-text)] text-sm receipt-text">{{ bill.customer_phone }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Items Header -->
+    <div class="flex justify-between py-2 border-t border-b receipt-line mb-2"
+      style="border-color: var(--color-border);">
+      <span class="text-muted text-xs font-semibold uppercase tracking-wide receipt-muted">Item</span>
+      <span class="text-muted text-xs font-semibold uppercase tracking-wide receipt-muted">Amount</span>
+    </div>
+
+    <!-- Items -->
+    <div class="space-y-3 mb-4">
+      {% for item in bill.items.all %}
+      <div>
+        <div class="flex justify-between items-start gap-2">
+          <p class="font-semibold text-[var(--color-text)] text-sm receipt-text flex-1 leading-tight">
+            {{ item.product_name_snapshot }}
+          </p>
+          <p class="font-bold text-[var(--color-text)] text-sm receipt-text flex-shrink-0">
+            ₹{{ item.line_total|floatformat:2 }}
+          </p>
+        </div>
+        <p class="text-muted text-xs receipt-muted">{{ item.quantity }} × ₹{{ item.unit_price|floatformat:2 }}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Total -->
+    <div class="border-t pt-3 receipt-line" style="border-color: var(--color-border);">
+      <div class="flex justify-between items-center">
+        <span class="font-bold text-[var(--color-text)] receipt-text">Total</span>
+        <span class="text-2xl font-black text-[var(--color-text)] receipt-text">
+          ₹{{ bill.total_amount|floatformat:2 }}
+        </span>
+      </div>
+      <p class="text-center text-muted text-xs mt-3 receipt-muted">Thank you for shopping at Pahnawa! 🛍️</p>
+    </div>
+
+  </div>
+
+  <!-- Back to history -->
+  <div class="text-center mt-4 no-print">
+    <a href="{% url 'billing:history' %}" class="text-xs text-primary underline underline-offset-2">View bill history
+      →</a>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function copyReceipt() {
+    const bill = {
+      number: '{{ bill.bill_number }}',
+      date: '{{ bill.created_at|date:"d M Y, h:i A" }}',
+      customer: '{{ bill.customer_name|default:"" }}',
+      phone: '{{ bill.customer_phone|default:"" }}',
+      total: '₹{{ bill.total_amount|floatformat:2 }}',
+    };
+
+    let text = `Pahnawa BY URBAN BASICS\n`;
+    text += `${'─'.repeat(30)}\n`;
+    text += `Bill No: ${bill.number}\n`;
+    text += `Date: ${bill.date}\n`;
+    if (bill.customer) text += `Customer: ${bill.customer}\n`;
+    if (bill.phone) text += `Phone: ${bill.phone}\n`;
+    text += `${'─'.repeat(30)}\n`;
+
+    {% for item in bill.items.all %}
+    text += `{{ item.product_name_snapshot }}\n  {{ item.quantity }} × ₹{{ item.unit_price|floatformat:2 }} = ₹{{ item.line_total|floatformat:2 }}\n`;
+    {% endfor %}
+
+    text += `${'─'.repeat(30)}\n`;
+    text += `TOTAL: ${bill.total}\n`;
+    text += `\nThank you for shopping at Pahnawa!`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5A3.375 3.375 0 0 0 6.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0 0 15 2.25h-1.5a2.251 2.251 0 0 0-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5a9 9 0 0 0-9-9Z" /></svg> Copy`; }, 2000);
+    }).catch(() => {
+      alert('Could not copy. Please copy manually.');
+    });
+  }
+</script>
+{% endblock %}

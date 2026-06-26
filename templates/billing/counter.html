@@ -1,0 +1,635 @@
+{% extends "base.html" %}
+{% block title %}New Bill{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Override main padding for full-height billing layout */
+  .main-content {
+    padding-bottom: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  body {
+    overflow: hidden;
+  }
+
+  .billing-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  @media (min-width: 768px) {
+    .billing-layout {
+      padding-top: 4rem;
+    }
+  }
+
+  .billing-header {
+    background: rgba(255, 251, 247, 0.98);
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.75rem 1rem;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    border-top: none;
+    border-radius: 0 0 0.75rem 0.75rem;
+    max-height: 280px;
+    overflow-y: auto;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .search-result-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid var(--color-border);
+    min-height: 52px;
+  }
+
+  .search-result-item:last-child {
+    border-bottom: none;
+  }
+
+  .search-result-item:hover,
+  .search-result-item:active {
+    background: var(--color-bg);
+  }
+
+  .search-result-item.out-of-stock {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .cart-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem 1rem;
+  }
+
+  .cart-item {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.875rem;
+    padding: 0.875rem;
+    margin-bottom: 0.625rem;
+    animation: fadeIn 0.2s ease forwards;
+  }
+
+  .cart-item.shake {
+    animation: shake 0.4s ease;
+  }
+
+  .price-input {
+    width: 90px;
+    min-height: 40px;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    border-radius: 0.5rem;
+    color: var(--color-text);
+    padding: 0.375rem 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: right;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .price-input:focus {
+    border-color: var(--color-primary);
+  }
+
+  .price-input.error {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.2);
+  }
+
+  .qty-stepper-sm {
+    width: 32px;
+    height: 32px;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    border-radius: 0.375rem;
+    color: var(--color-text);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+    user-select: none;
+  }
+
+  .qty-stepper-sm:hover {
+    background: var(--color-bg);
+    border-color: var(--color-primary);
+  }
+
+  .billing-footer {
+    background: rgba(255, 251, 247, 0.98);
+    border-top: 1px solid var(--color-border);
+    padding: 0.875rem 1rem;
+    padding-bottom: calc(5.875rem + env(safe-area-inset-bottom));
+    flex-shrink: 0;
+    backdrop-filter: blur(12px);
+  }
+
+  @media (min-width: 768px) {
+    .billing-footer {
+      padding-bottom: 0.875rem;
+    }
+  }
+
+  .generate-btn {
+    width: 100%;
+    min-height: 52px;
+    background: var(--color-primary);
+    color: white;
+    font-weight: 800;
+    font-size: 1.125rem;
+    border-radius: 0.75rem;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(155, 28, 28, 0.4);
+    transition: opacity 0.2s, transform 0.15s;
+    font-family: inherit;
+  }
+
+  .generate-btn:hover:not(:disabled) {
+    opacity: 0.92;
+    transform: translateY(-1px);
+  }
+
+  .generate-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .empty-cart {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 200px;
+    text-align: center;
+    padding: 2rem;
+    color: var(--color-primary);
+  }
+
+  .customer-field {
+    min-height: 44px;
+    background: var(--color-surface);
+    border: 1.5px solid var(--color-border);
+    border-radius: 0.5rem;
+    color: var(--color-text);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9375rem;
+    font-family: inherit;
+    flex: 1;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .customer-field:focus {
+    border-color: var(--color-primary);
+  }
+
+  .customer-field::placeholder {
+    color: var(--color-text-muted);
+  }
+</style>
+{% endblock %}
+
+{% block content %}{% endblock %}
+
+{% block extra_js %}
+<!-- Product data preloaded from Django -->
+<script>
+  const PRODUCTS = {{ products_json| safe }};
+</script>
+
+<div class="billing-layout no-print" id="billing-layout">
+
+  <!-- HEADER: Search -->
+  <div class="billing-header">
+    <div class="flex items-center gap-2 mb-2">
+      <h1 class="text-base font-black text-primary">New Bill</h1>
+      <span class="ml-auto text-xs text-muted" id="cart-summary">0 items</span>
+    </div>
+    <div class="relative" id="search-wrapper">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+        class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+      </svg>
+      <input type="text" id="product-search" class="input-field pl-10 pr-10" placeholder="Search and add products…"
+        autocomplete="off" autocorrect="off" spellcheck="false" />
+      <button type="button" id="search-clear"
+        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-[var(--color-text)] p-1"
+        onclick="clearProductSearch()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+          class="w-4 h-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <!-- Results dropdown -->
+      <div id="search-results" class="search-results hidden"></div>
+    </div>
+  </div>
+
+  <!-- CART AREA -->
+  <div class="cart-area" id="cart-area">
+    <div class="empty-cart" id="empty-cart">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="var(--color-border)"
+        class="w-14 h-14 mb-3">
+        <path stroke-linecap="round" stroke-linejoin="round"
+          d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
+      </svg>
+      <p class="font-semibold text-primary">Cart is empty</p>
+      <p class="text-sm text-muted mt-1">Search above to add products</p>
+    </div>
+    <div id="cart-items"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="billing-footer">
+    <!-- Customer info (optional) -->
+    <details id="customer-details" class="mb-3">
+      <summary class="text-xs text-muted cursor-pointer select-none flex items-center gap-1 py-1 list-none">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+          class="w-3.5 h-3.5">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+        </svg>
+        Add customer info (optional)
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+          class="w-3 h-3 ml-auto transition-transform details-chevron">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+        </svg>
+      </summary>
+      <div class="flex gap-2 mt-2">
+        <input type="text" id="customer-name" class="customer-field" placeholder="Customer name" autocomplete="name" />
+        <input type="tel" id="customer-phone" class="customer-field" placeholder="Phone" autocomplete="tel"
+          style="max-width: 130px;" />
+      </div>
+    </details>
+
+    <!-- Total + Generate -->
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <p class="text-xs text-muted">Grand Total</p>
+        <p class="text-2xl font-black text-[var(--color-text)]" id="grand-total">₹0.00</p>
+      </div>
+      <p class="text-sm text-muted" id="item-count-display">0 items</p>
+    </div>
+
+    <!-- Error banner -->
+    <div id="bill-error"
+      class="hidden mb-3 px-3 py-2 rounded-lg bg-red-900/20 border border-red-700/40 text-[var(--color-danger)] text-sm font-medium">
+    </div>
+
+    <button type="button" class="generate-btn" id="generate-btn" onclick="generateBill()" disabled>
+      Generate Bill
+    </button>
+  </div>
+</div>
+
+<script>
+  // ─── State ────────────────────────────────────────────────────────────────────
+  const cart = {}; // { productId: { product, quantity, unit_price } }
+
+  // ─── Search ───────────────────────────────────────────────────────────────────
+  const searchInput = document.getElementById('product-search');
+  const searchResults = document.getElementById('search-results');
+  const searchClear = document.getElementById('search-clear');
+
+  searchInput.addEventListener('input', function () {
+    const term = this.value.trim().toLowerCase();
+    searchClear.classList.toggle('hidden', !term);
+    if (!term) { hideResults(); return; }
+
+    const matches = PRODUCTS.filter(p => p.name.toLowerCase().includes(term)).slice(0, 12);
+    if (!matches.length) {
+      searchResults.innerHTML = '<div class="search-result-item text-primary text-sm">No products found</div>';
+      searchResults.classList.remove('hidden');
+      return;
+    }
+
+    searchResults.innerHTML = matches.map(p => {
+      const inCart = cart[p.id];
+      const stockLeft = p.quantity - (inCart ? inCart.quantity : 0);
+      const oos = p.quantity === 0;
+      return `
+      <div class="search-result-item ${oos ? 'out-of-stock' : ''}" onclick="${oos ? '' : `addToCart(${p.id})`}" data-product-id="${p.id}">
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-[var(--color-text)] text-sm truncate">${escHtml(p.name)}</p>
+          <p class="text-xs text-muted mt-0.5">₹${formatMoney(p.min_selling_price)}</p>
+        </div>
+        <div class="flex-shrink-0 ml-3 text-right">
+          ${oos
+          ? '<span class="text-xs font-bold text-[var(--color-danger)]">Out of stock</span>'
+          : `<span class="text-xs font-semibold ${stockLeft <= 5 ? 'text-[var(--color-warning)]' : 'text-[var(--color-success)]'}">${stockLeft} avail</span>`
+        }
+          ${inCart ? '<p class="text-xs text-muted mt-0.5">In cart</p>' : ''}
+        </div>
+      </div>
+    `;
+    }).join('');
+    searchResults.classList.remove('hidden');
+  }).call(searchInput); // init
+
+  function hideResults() {
+    searchResults.classList.add('hidden');
+    searchResults.innerHTML = '';
+  }
+
+  function clearProductSearch() {
+    searchInput.value = '';
+    searchClear.classList.add('hidden');
+    hideResults();
+    searchInput.focus();
+  }
+
+  // Close results on outside click
+  document.addEventListener('click', function (e) {
+    if (!document.getElementById('search-wrapper').contains(e.target)) hideResults();
+  });
+
+  // Auto-focus search on load
+  searchInput.focus();
+
+  // ─── Cart Operations ───────────────────────────────────────────────────────────
+  function addToCart(productId) {
+    const product = PRODUCTS.find(p => p.id === productId);
+    if (!product) return;
+
+    if (cart[productId]) {
+      // Already in cart — bump quantity
+      const currentQty = cart[productId].quantity;
+      const available = product.quantity;
+      if (currentQty >= available) {
+        showCartItemWarning(productId, `Only ${available} in stock!`);
+        return;
+      }
+      cart[productId].quantity += 1;
+    } else {
+      cart[productId] = {
+        product: product,
+        quantity: 1,
+        unit_price: parseFloat(product.min_selling_price),
+      };
+    }
+
+    renderCart();
+    updateTotals();
+    // Keep search open so staff can keep adding
+    // Re-render results to update availability numbers
+    searchInput.dispatchEvent(new Event('input'));
+  }
+
+  function removeFromCart(productId) {
+    delete cart[productId];
+    renderCart();
+    updateTotals();
+    searchInput.dispatchEvent(new Event('input'));
+  }
+
+  function changeQty(productId, delta) {
+    if (!cart[productId]) return;
+    const product = cart[productId].product;
+    const newQty = cart[productId].quantity + delta;
+
+    if (newQty <= 0) {
+      removeFromCart(productId);
+      return;
+    }
+    if (newQty > product.quantity) {
+      showCartItemWarning(productId, `Max ${product.quantity} available!`);
+      return;
+    }
+    cart[productId].quantity = newQty;
+    renderCart();
+    updateTotals();
+    searchInput.dispatchEvent(new Event('input'));
+  }
+
+  function changePrice(productId, newPriceStr) {
+    if (!cart[productId]) return;
+    const product = cart[productId].product;
+    const minPrice = parseFloat(product.min_selling_price);
+    const newPrice = parseFloat(newPriceStr);
+    const priceInput = document.getElementById(`price-${productId}`);
+    const priceError = document.getElementById(`price-error-${productId}`);
+
+    if (isNaN(newPrice) || newPrice < minPrice) {
+      if (priceInput) { priceInput.classList.add('error'); priceInput.closest('.cart-item').classList.add('shake'); setTimeout(() => priceInput.closest('.cart-item').classList.remove('shake'), 400); }
+      if (priceError) { priceError.textContent = `Min: ₹${formatMoney(minPrice)}`; priceError.classList.remove('hidden'); }
+      // Don't update cart
+    } else {
+      cart[productId].unit_price = newPrice;
+      if (priceInput) priceInput.classList.remove('error');
+      if (priceError) priceError.classList.add('hidden');
+      updateTotals();
+      updateLineTotal(productId);
+    }
+  }
+
+  // ─── Render ────────────────────────────────────────────────────────────────────
+  function renderCart() {
+    const cartItemsEl = document.getElementById('cart-items');
+    const emptyCart = document.getElementById('empty-cart');
+    const keys = Object.keys(cart);
+
+    if (!keys.length) {
+      emptyCart.style.display = 'flex';
+      cartItemsEl.innerHTML = '';
+      return;
+    }
+    emptyCart.style.display = 'none';
+
+    cartItemsEl.innerHTML = keys.map(id => {
+      const { product, quantity, unit_price } = cart[id];
+      const minPrice = parseFloat(product.min_selling_price);
+      const lineTotal = (quantity * unit_price).toFixed(2);
+      const priceError = unit_price < minPrice;
+
+      return `
+      <div class="cart-item" id="cart-item-${id}">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <p class="font-bold text-[var(--color-text)] text-sm leading-tight flex-1 min-w-0 truncate">${escHtml(product.name)}</p>
+          <button type="button" class="btn-danger text-xs px-2 py-1 min-h-0 h-7 flex-shrink-0" onclick="removeFromCart(${id})">✕</button>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <!-- Qty stepper -->
+          <div class="flex items-center gap-2">
+            <button type="button" class="qty-stepper-sm" onclick="changeQty(${id}, -1)">−</button>
+            <span class="font-bold text-[var(--color-text)] text-base min-w-[2rem] text-center">${quantity}</span>
+            <button type="button" class="qty-stepper-sm" onclick="changeQty(${id}, 1)">+</button>
+          </div>
+          <span class="text-primary text-sm">×</span>
+          <!-- Unit price -->
+          <div class="flex flex-col">
+            <div class="flex items-center gap-1">
+              <span class="text-muted text-sm">₹</span>
+              <input
+                type="number"
+                id="price-${id}"
+                class="price-input ${priceError ? 'error' : ''}"
+                value="${unit_price.toFixed(2)}"
+                min="${minPrice}"
+                step="0.50"
+                onchange="changePrice(${id}, this.value)"
+                oninput="changePrice(${id}, this.value)"
+              />
+            </div>
+            <p id="price-error-${id}" class="text-[var(--color-danger)] text-xs mt-0.5 ${priceError ? '' : 'hidden'}">Min: ₹${formatMoney(minPrice)}</p>
+          </div>
+          <span class="text-primary text-sm">=</span>
+          <!-- Line total -->
+          <span class="font-black text-[var(--color-text)] ml-auto" id="line-total-${id}">₹${formatMoney(lineTotal)}</span>
+        </div>
+      </div>
+    `;
+    }).join('');
+  }
+
+  function updateLineTotal(productId) {
+    const el = document.getElementById(`line-total-${productId}`);
+    if (el && cart[productId]) {
+      const { quantity, unit_price } = cart[productId];
+      el.textContent = '₹' + formatMoney((quantity * unit_price).toFixed(2));
+    }
+  }
+
+  function updateTotals() {
+    let total = 0;
+    let itemCount = 0;
+    let hasError = false;
+
+    Object.values(cart).forEach(({ product, quantity, unit_price }) => {
+      const minPrice = parseFloat(product.min_selling_price);
+      if (unit_price < minPrice) hasError = true;
+      total += quantity * unit_price;
+      itemCount += quantity;
+    });
+
+    const keys = Object.keys(cart);
+    document.getElementById('grand-total').textContent = '₹' + formatMoney(total.toFixed(2));
+    document.getElementById('cart-summary').textContent = `${keys.length} item${keys.length !== 1 ? 's' : ''}`;
+    document.getElementById('item-count-display').textContent = `${itemCount} unit${itemCount !== 1 ? 's' : ''}`;
+
+    const genBtn = document.getElementById('generate-btn');
+    genBtn.disabled = keys.length === 0 || hasError;
+  }
+
+  function showCartItemWarning(productId, msg) {
+    const item = document.getElementById(`cart-item-${productId}`);
+    if (item) { item.classList.add('shake'); setTimeout(() => item.classList.remove('shake'), 400); }
+    // Brief flash message
+    const el = document.getElementById('bill-error');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 2500);
+  }
+
+  // ─── Submit ────────────────────────────────────────────────────────────────────
+  async function generateBill() {
+    const keys = Object.keys(cart);
+    if (!keys.length) return;
+
+    const genBtn = document.getElementById('generate-btn');
+    const errorEl = document.getElementById('bill-error');
+
+    // Validate prices client-side
+    let priceErrors = [];
+    keys.forEach(id => {
+      const { product, unit_price } = cart[id];
+      if (unit_price < parseFloat(product.min_selling_price)) {
+        priceErrors.push(`"${product.name}" price below minimum.`);
+      }
+    });
+    if (priceErrors.length) {
+      errorEl.textContent = priceErrors.join(' ');
+      errorEl.classList.remove('hidden');
+      return;
+    }
+
+    genBtn.disabled = true;
+    genBtn.textContent = 'Processing…';
+    errorEl.classList.add('hidden');
+
+    const payload = {
+      customer_name: document.getElementById('customer-name').value.trim(),
+      customer_phone: document.getElementById('customer-phone').value.trim(),
+      items: keys.map(id => ({
+        product_id: parseInt(id),
+        quantity: cart[id].quantity,
+        unit_price: cart[id].unit_price.toFixed(2),
+      })),
+    };
+
+    try {
+      const resp = await fetch('/billing/submit/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken'),
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        window.location.href = `/billing/receipt/${data.bill_id}/`;
+      } else {
+        errorEl.textContent = data.error || 'Failed to generate bill. Please try again.';
+        errorEl.classList.remove('hidden');
+        genBtn.disabled = false;
+        genBtn.textContent = 'Generate Bill';
+      }
+    } catch (err) {
+      errorEl.textContent = 'Network error. Please check connection and try again.';
+      errorEl.classList.remove('hidden');
+      genBtn.disabled = false;
+      genBtn.textContent = 'Generate Bill';
+    }
+  }
+
+  // ─── Helpers ──────────────────────────────────────────────────────────────────
+  function formatMoney(value) {
+    return parseFloat(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function escHtml(str) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(str));
+    return d.innerHTML;
+  }
+
+  function getCookie(name) {
+    const val = `; ${document.cookie}`;
+    const parts = val.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return '';
+  }
+</script>
+{% endblock %}

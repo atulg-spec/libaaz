@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Pahnawa By Urban Basics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #FFFBF7;
+      color: #2A1F1F;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #FFFFFF;
+      border: 1px solid #F0E4DD;
+      border-radius: 1.25rem;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+
+    .input-field {
+      width: 100%;
+      min-height: 52px;
+      background: #FFFFFF;
+      border: 1.5px solid #F0E4DD;
+      border-radius: 0.625rem;
+      color: #2A1F1F;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    .input-field:focus {
+      border-color: #9B1C1C;
+      box-shadow: 0 0 0 3px rgba(155, 28, 28, 0.15);
+    }
+
+    .input-field::placeholder {
+      color: #8A7A75;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #2A1F1F;
+      margin-bottom: 0.5rem;
+    }
+
+    .btn-login {
+      width: 100%;
+      min-height: 52px;
+      background: #9B1C1C;
+      color: white;
+      font-weight: 700;
+      font-size: 1rem;
+      border-radius: 0.625rem;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s, background-color 0.2s;
+      box-shadow: 0 4px 20px rgba(155, 28, 28, 0.4);
+      font-family: inherit;
+    }
+
+    .btn-login:hover {
+      background-color: #7F1414;
+      transform: translateY(-1px);
+    }
+
+    .error-list {
+      background: rgba(194, 65, 12, 0.1);
+      border: 1px solid rgba(194, 65, 12, 0.3);
+      border-radius: 0.5rem;
+      padding: 0.75rem 1rem;
+      color: #C2410C;
+      font-size: 0.875rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .text-primary {
+      color: #9B1C1C;
+    }
+
+    .text-muted {
+      color: #8A7A75;
+    }
+
+    /* Decorative blobs */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    .blob-1 {
+      width: 400px;
+      height: 400px;
+      background: #9B1C1C;
+      top: -100px;
+      right: -100px;
+    }
+
+    .blob-2 {
+      width: 300px;
+      height: 300px;
+      background: #D97706;
+      bottom: -80px;
+      left: -80px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="login-card">
+    <!-- Brand -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-black text-primary tracking-tight mb-1">Pahnawa</h1>
+      <p class="text-muted text-sm font-medium">By Urban Basics</p>
+      <p class="text-muted text-xs mt-3 opacity-70">Staff Portal — Sign in to continue</p>
+    </div>
+
+    <!-- Errors -->
+    {% if form.errors %}
+    <div class="error-list" role="alert">
+      Invalid username or password. Please try again.
+    </div>
+    {% endif %}
+
+    <!-- Form -->
+    <form method="post" action="{% url 'login' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}" />
+
+      <div class="mb-5">
+        <label for="id_username">Username</label>
+        <input type="text" name="username" id="id_username" class="input-field" placeholder="Enter username"
+          autocomplete="username" autofocus required />
+      </div>
+
+      <div class="mb-7">
+        <label for="id_password">Password</label>
+        <input type="password" name="password" id="id_password" class="input-field" placeholder="Enter password"
+          autocomplete="current-password" required />
+      </div>
+
+      <button type="submit" class="btn-login" id="btn-login">
+        Sign In
+      </button>
+    </form>
+
+    <p class="text-center text-xs text-muted mt-6">
+      Contact admin to reset password or create an account.
+    </p>
+  </div>
+</body>
+
+</html>

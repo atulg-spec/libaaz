@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Bill History{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-black text-primary">Bill History</h1>
+  </div>
+
+  <!-- Date Filter -->
+  <form method="get" class="mb-5 flex gap-2 items-center" id="date-filter-form">
+    <div class="relative flex-1">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+      </svg>
+      <input
+        type="date"
+        name="date"
+        class="input-field pl-9"
+        value="{{ date_filter }}"
+        id="date-input"
+      />
+    </div>
+    <button type="submit" class="btn-primary px-4 h-12 min-h-0 text-sm">Filter</button>
+    {% if date_filter %}
+    <a href="{% url 'billing:history' %}" class="btn-secondary px-3 h-12 min-h-0 text-sm">Clear</a>
+    {% endif %}
+  </form>
+
+  <!-- Bill List -->
+  {% if bills %}
+  <div class="space-y-3">
+    {% for bill in bills %}
+    <a href="{% url 'billing:receipt' bill.pk %}" class="card p-4 block animate-fade-in" id="bill-{{ bill.pk }}">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap mb-1">
+            <span class="font-bold text-[var(--color-text)] text-sm">{{ bill.bill_number }}</span>
+            <span class="text-xs text-muted">{{ bill.created_at|date:"d M Y, h:i A" }}</span>
+          </div>
+          {% if bill.customer_name %}
+            <p class="text-sm text-[var(--color-text)] truncate">{{ bill.customer_name }}{% if bill.customer_phone %} · {{ bill.customer_phone }}{% endif %}</p>
+          {% else %}
+            <p class="text-xs text-primary italic">Walk-in customer</p>
+          {% endif %}
+          <p class="text-xs text-muted mt-1">
+            {{ bill.items.count }} item{{ bill.items.count|pluralize }}
+          </p>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span class="font-black text-[var(--color-text)] text-lg">₹{{ bill.total_amount|floatformat:2 }}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 flex-shrink-0"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center py-16">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="#4a044e" class="w-16 h-16 mx-auto mb-4">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z" />
+    </svg>
+    {% if date_filter %}
+      <p class="text-primary font-semibold">No bills on {{ date_filter }}</p>
+      <a href="{% url 'billing:history' %}" class="btn-secondary mt-3 inline-flex text-sm px-4 py-2 min-h-0 h-10">View all bills</a>
+    {% else %}
+      <p class="text-primary font-semibold">No bills yet</p>
+      <p class="text-primary text-sm mt-1">Bills will appear here once created.</p>
+      <a href="{% url 'billing:counter' %}" class="btn-primary mt-4 inline-flex">Create First Bill</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
